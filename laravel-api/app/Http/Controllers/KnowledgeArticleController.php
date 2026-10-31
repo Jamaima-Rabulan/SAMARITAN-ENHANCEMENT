@@ -34,12 +34,23 @@ class KnowledgeArticleController extends Controller
         return response()->json($articles);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
+        $options = $request->validate([
+            'include' => ['sometimes', 'required', 'string', 'in:author'],
+        ]);
+
         $article = KnowledgeArticle::query()
             ->where('is_published', true)
-            ->findOrFail($id, ['id', 'title', 'body', 'category']);
+            ->findOrFail($id, ['id', 'title', 'body', 'category', 'author_id']);
 
-        return response()->json(['data' => $article]);
+        $data = $article->only(['id', 'title', 'body', 'category']);
+
+        if (isset($options['include'])) {
+            $article->load('author:id,name');
+            $data['author'] = $article->author?->only(['id', 'name']);
+        }
+
+        return response()->json(['data' => $data]);
     }
 }

@@ -168,4 +168,49 @@ class KnowledgeArticleTest extends TestCase
         $this->getJson('/api/v1/knowledge-articles/999')
             ->assertNotFound();
     }
+
+    public function test_guest_can_include_the_article_authors_public_fields(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()
+            ->for($author, 'author')
+            ->published()
+            ->create();
+
+        $this->getJson("/api/v1/knowledge-articles/{$article->id}?include=author")
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [
+                    'id' => $article->id,
+                    'title' => $article->title,
+                    'body' => $article->body,
+                    'category' => $article->category,
+                    'author' => [
+                        'id' => $author->id,
+                        'name' => $author->name,
+                    ],
+                ],
+            ]);
+    }
+
+    public function test_including_a_missing_author_returns_null(): void
+    {
+        $article = KnowledgeArticle::factory()->published()->create([
+            'author_id' => null,
+        ]);
+
+        $this->getJson("/api/v1/knowledge-articles/{$article->id}?include=author")
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['author']])
+            ->assertJsonPath('data.author', null);
+    }
+
+    public function test_unsupported_article_include_returns_a_validation_error(): void
+    {
+        $article = KnowledgeArticle::factory()->published()->create();
+
+        $this->getJson("/api/v1/knowledge-articles/{$article->id}?include=tokens")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['include']);
+    }
 }
