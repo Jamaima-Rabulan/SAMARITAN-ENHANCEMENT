@@ -66,4 +66,20 @@ class KnowledgeArticleTest extends TestCase
 
         $this->assertNull($article->fresh()->author);
     }
+
+    public function test_guest_can_list_only_published_articles(): void
+    {
+        $published = KnowledgeArticle::factory()->published()->create();
+        KnowledgeArticle::factory()->create();
+
+        $this->getJson('/api/v1/knowledge-articles')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $published->id)
+            ->assertJsonPath('data.0.title', $published->title)
+            ->assertJsonPath('data.0.body', $published->body)
+            ->assertJsonPath('data.0.category', $published->category)
+            ->assertJsonMissingPath('data.0.author_id');
+    }
 }
