@@ -12,4 +12,9 @@ class KnowledgeArticlePolicy
         return $article->author_id !== null
             && (string) $article->author_id === (string) $user->getKey();
     }
+
+    public function delete(User $user, KnowledgeArticle $article): bool
+    {
+        return $this->update($user, $article);
+    }
 }

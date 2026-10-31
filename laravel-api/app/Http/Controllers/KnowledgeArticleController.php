@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KnowledgeArticle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
 class KnowledgeArticleController extends Controller
@@ -98,5 +99,14 @@ class KnowledgeArticleController extends Controller
                 'id', 'title', 'body', 'category', 'is_published',
             ]),
         ]);
+    }
+
+    public function destroy(KnowledgeArticle $article): Response
+    {
+        Gate::authorize('delete', $article);
+
+        $article->delete();
+
+        return response()->noContent();
     }
 }

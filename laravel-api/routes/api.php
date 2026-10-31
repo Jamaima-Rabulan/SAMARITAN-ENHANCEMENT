@@ -54,4 +54,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('article')
         ->middleware(['auth:sanctum', 'abilities:articles:write'])
         ->name('knowledge-articles.replace');
+
+    Route::delete('/knowledge-articles/{article}', [KnowledgeArticleController::class, 'destroy'])
+        ->whereNumber('article')
+        ->middleware(['auth:sanctum', 'abilities:articles:write'])
+        ->name('knowledge-articles.destroy');
 });

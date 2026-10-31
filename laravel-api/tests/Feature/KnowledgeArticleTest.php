@@ -378,4 +378,45 @@ class KnowledgeArticleTest extends TestCase
             'category' => $article->category,
         ]);
     }
+
+    public function test_author_can_delete_the_selected_article(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $otherArticle = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->deleteJson("/api/v1/knowledge-articles/{$article->id}")
+            ->assertNoContent();
+
+        $this->assertDatabaseMissing('knowledge_articles', ['id' => $article->id]);
+        $this->assertDatabaseHas('knowledge_articles', ['id' => $otherArticle->id]);
+    }
+
+    public function test_writer_cannot_delete_another_authors_article(): void
+    {
+        $article = KnowledgeArticle::factory()->create();
+        $otherWriter = User::factory()->create();
+        $token = $otherWriter->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->deleteJson("/api/v1/knowledge-articles/{$article->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('knowledge_articles', ['id' => $article->id]);
+    }
+
+    public function test_author_with_read_only_token_cannot_delete(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('profile', ['profile:read']);
+
+        $this->withToken($token->plainTextToken)
+            ->deleteJson("/api/v1/knowledge-articles/{$article->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('knowledge_articles', ['id' => $article->id]);
+    }
 }
