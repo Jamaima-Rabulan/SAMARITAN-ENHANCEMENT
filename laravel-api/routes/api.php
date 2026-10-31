@@ -49,4 +49,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('article')
         ->middleware(['auth:sanctum', 'abilities:articles:write'])
         ->name('knowledge-articles.update');
+
+    Route::put('/knowledge-articles/{article}', [KnowledgeArticleController::class, 'update'])
+        ->whereNumber('article')
+        ->middleware(['auth:sanctum', 'abilities:articles:write'])
+        ->name('knowledge-articles.replace');
 });

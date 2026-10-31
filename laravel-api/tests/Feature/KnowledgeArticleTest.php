@@ -333,4 +333,49 @@ class KnowledgeArticleTest extends TestCase
             'title' => $article->title,
         ]);
     }
+
+    public function test_author_can_replace_all_editable_article_fields(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->published()->create();
+        $token = $author->createToken('editor', ['articles:write']);
+
+        $replacement = [
+            'title' => 'Updated claims guide',
+            'body' => 'Bring your claim documents to your branch.',
+            'category' => 'claims',
+        ];
+
+        $this->withToken($token->plainTextToken)
+            ->putJson("/api/v1/knowledge-articles/{$article->id}", $replacement)
+            ->assertOk();
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            ...$replacement,
+            'id' => $article->id,
+            'author_id' => $author->id,
+            'is_published' => true,
+        ]);
+    }
+
+    public function test_incomplete_replacement_is_rejected_without_changing_the_article(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->putJson("/api/v1/knowledge-articles/{$article->id}", [
+                'title' => 'Incomplete replacement',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['body', 'category']);
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'title' => $article->title,
+            'body' => $article->body,
+            'category' => $article->category,
+        ]);
+    }
 }

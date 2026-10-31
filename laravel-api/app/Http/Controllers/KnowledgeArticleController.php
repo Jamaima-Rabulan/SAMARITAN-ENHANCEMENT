@@ -81,10 +81,12 @@ class KnowledgeArticleController extends Controller
     {
         Gate::authorize('update', $article);
 
+        $presence = $request->isMethod('PUT') ? 'present' : 'sometimes';
+
         $fields = $request->validate([
-            'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'body' => ['sometimes', 'required', 'string'],
-            'category' => ['sometimes', 'required', 'string', 'max:100'],
+            'title' => [$presence, 'required', 'string', 'max:255'],
+            'body' => [$presence, 'required', 'string'],
+            'category' => [$presence, 'required', 'string', 'max:100'],
             'author_id' => ['prohibited'],
             'is_published' => ['prohibited'],
         ]);
