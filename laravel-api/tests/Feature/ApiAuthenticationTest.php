@@ -1,0 +1,49 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ApiAuthenticationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        if (
+            config('database.default') !== 'sqlite'
+            || config('database.connections.sqlite.database') !== ':memory:'
+        ) {
+            throw new \RuntimeException('These tests require SQLite :memory:.');
+        }
+    }
+
+    public function test_user_endpoint_rejects_missing_token(): void
+    {
+        $this->getJson('/api/user')->assertUnauthorized();
+    }
+
+    public function test_user_endpoint_rejects_invalid_token(): void
+    {
+        $this->withToken('invalid-token')
+            ->getJson('/api/user')
+            ->assertUnauthorized();
+    }
+
+    public function test_valid_token_returns_its_owner_without_password_fields(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('api-test', ['profile:read']);
+
+        $response = $this->withToken($token->plainTextToken)
+            ->getJson('/api/user');
+
+        $response->assertOk();
+        $response->assertJsonPath('id', $user->id);
+        $response->assertJsonPath('email', $user->email);
+        $response->assertJsonMissingPath('password');
+        $response->assertJsonMissingPath('remember_token');
+    }
+}
