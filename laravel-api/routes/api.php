@@ -30,6 +30,6 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->name('logout');
 
     Route::get('/user', [ApiProfileController::class, 'show'])
-        ->middleware('auth:sanctum')
+        ->middleware(['auth:sanctum', 'abilities:profile:read'])
         ->name('user');
 });

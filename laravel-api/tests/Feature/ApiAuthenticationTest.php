@@ -72,4 +72,14 @@ class ApiAuthenticationTest extends TestCase
                 ],
             ]);
     }
+
+    public function test_v1_user_endpoint_rejects_token_without_profile_read(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('restricted-device', ['other:read']);
+
+        $this->withToken($token->plainTextToken)
+            ->getJson('/api/v1/user')
+            ->assertForbidden();
+    }
 }
