@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ApiLoginController;
+use App\Http\Controllers\ApiLogoutController;
 use App\Http\Controllers\ApiStatusController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -19,4 +20,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('/login', [ApiLoginController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('login');
+
+    Route::post('/logout', [ApiLogoutController::class, 'destroy'])
+        ->middleware('auth:sanctum')
+        ->name('logout');
 });
