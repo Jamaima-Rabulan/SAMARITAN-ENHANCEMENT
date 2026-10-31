@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Traits\ApiResponses;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +38,7 @@ class ApiLoginController extends Controller
             'token' => $token->plainTextToken,
             'token_type' => 'Bearer',
             'expires_at' => $expiresAt->toIso8601String(),
-            'user' => $user,
+            'user' => new UserResource($user),
         ]);
     }
 }

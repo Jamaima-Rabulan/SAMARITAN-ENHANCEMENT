@@ -45,5 +45,8 @@ class ApiAuthenticationTest extends TestCase
         $response->assertJsonPath('email', $user->email);
         $response->assertJsonMissingPath('password');
         $response->assertJsonMissingPath('remember_token');
+        $response->assertExactJson(['id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email, ]);
     }
 }

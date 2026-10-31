@@ -39,6 +39,12 @@ class ApiLoginTest extends TestCase
             ->assertJsonMissingPath('data.user.password')
             ->assertJsonMissingPath('data.user.remember_token');
 
+        $this->assertSame([
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+        ], $response->json('data.user'));
+
         $token = PersonalAccessToken::findToken(
             $response->json('data.token')
         );
