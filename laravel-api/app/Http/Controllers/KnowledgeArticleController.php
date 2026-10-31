@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\KnowledgeArticle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class KnowledgeArticleController extends Controller
 {
@@ -74,5 +75,26 @@ class KnowledgeArticleController extends Controller
                 'id', 'title', 'body', 'category', 'is_published',
             ]),
         ], 201);
+    }
+
+    public function update(Request $request, KnowledgeArticle $article): JsonResponse
+    {
+        Gate::authorize('update', $article);
+
+        $fields = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:255'],
+            'body' => ['sometimes', 'required', 'string'],
+            'category' => ['sometimes', 'required', 'string', 'max:100'],
+            'author_id' => ['prohibited'],
+            'is_published' => ['prohibited'],
+        ]);
+
+        $article->update($fields);
+
+        return response()->json([
+            'data' => $article->only([
+                'id', 'title', 'body', 'category', 'is_published',
+            ]),
+        ]);
     }
 }

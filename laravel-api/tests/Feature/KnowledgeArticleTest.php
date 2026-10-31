@@ -274,4 +274,63 @@ class KnowledgeArticleTest extends TestCase
 
         $this->assertDatabaseCount('knowledge_articles', 0);
     }
+
+    public function test_author_can_change_only_the_title(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}", [
+                'title' => 'Updated payment guide',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Updated payment guide');
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'title' => 'Updated payment guide',
+            'body' => $article->body,
+            'category' => $article->category,
+            'author_id' => $author->id,
+            'is_published' => false,
+        ]);
+    }
+
+    public function test_writer_cannot_edit_another_authors_article(): void
+    {
+        $article = KnowledgeArticle::factory()->create();
+        $otherWriter = User::factory()->create();
+        $token = $otherWriter->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}", [
+                'title' => 'Unauthorized edit',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'title' => $article->title,
+        ]);
+    }
+
+    public function test_author_with_read_only_token_cannot_edit(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('profile', ['profile:read']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}", [
+                'title' => 'Blocked edit',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'title' => $article->title,
+        ]);
+    }
 }
