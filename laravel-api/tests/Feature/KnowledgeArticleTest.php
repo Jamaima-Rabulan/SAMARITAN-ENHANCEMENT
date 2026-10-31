@@ -82,4 +82,27 @@ class KnowledgeArticleTest extends TestCase
             ->assertJsonPath('data.0.category', $published->category)
             ->assertJsonMissingPath('data.0.author_id');
     }
+
+    public function test_category_filter_returns_only_published_articles_in_that_category(): void
+    {
+        $payment = KnowledgeArticle::factory()->published()->create([
+            'category' => 'payments',
+        ]);
+
+        KnowledgeArticle::factory()->create(['category' => 'payments']);
+        KnowledgeArticle::factory()->published()->create(['category' => 'claims']);
+
+        $this->getJson('/api/v1/knowledge-articles?category=payments')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $payment->id);
+    }
+
+    public function test_category_filter_rejects_an_array(): void
+    {
+        $this->getJson('/api/v1/knowledge-articles?category[]=payments')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category']);
+    }
 }
