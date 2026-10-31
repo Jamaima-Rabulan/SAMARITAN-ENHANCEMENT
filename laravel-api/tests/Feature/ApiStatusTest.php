@@ -17,4 +17,16 @@ class ApiStatusTest extends TestCase
             'status' => 200,
         ]);
     }
+
+    public function test_v1_status_returns_the_expected_json(): void
+    {
+        $response = $this->getJson('/api/v1/status');
+
+        $response->assertStatus(200);
+        $response->assertExactJson([
+            'data' => null,
+            'message' => 'API is working',
+            'status' => 200,
+        ]);
+    }
 }
