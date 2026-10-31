@@ -138,4 +138,34 @@ class KnowledgeArticleTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['sort']);
     }
+
+    public function test_guest_can_read_a_published_article(): void
+    {
+        $article = KnowledgeArticle::factory()->published()->create();
+
+        $this->getJson("/api/v1/knowledge-articles/{$article->id}")
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [
+                    'id' => $article->id,
+                    'title' => $article->title,
+                    'body' => $article->body,
+                    'category' => $article->category,
+                ],
+            ]);
+    }
+
+    public function test_guest_cannot_read_a_draft_by_its_id(): void
+    {
+        $draft = KnowledgeArticle::factory()->create();
+
+        $this->getJson("/api/v1/knowledge-articles/{$draft->id}")
+            ->assertNotFound();
+    }
+
+    public function test_missing_article_returns_not_found(): void
+    {
+        $this->getJson('/api/v1/knowledge-articles/999')
+            ->assertNotFound();
+    }
 }

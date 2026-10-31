@@ -33,4 +33,13 @@ class KnowledgeArticleController extends Controller
 
         return response()->json($articles);
     }
+
+    public function show(int $id): JsonResponse
+    {
+        $article = KnowledgeArticle::query()
+            ->where('is_published', true)
+            ->findOrFail($id, ['id', 'title', 'body', 'category']);
+
+        return response()->json(['data' => $article]);
+    }
 }
