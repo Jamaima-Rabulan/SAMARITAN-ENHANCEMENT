@@ -105,4 +105,37 @@ class KnowledgeArticleTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['category']);
     }
+
+    public function test_title_sort_works_with_the_category_filter(): void
+    {
+        $laterTitle = KnowledgeArticle::factory()->published()->create([
+            'category' => 'payments',
+            'title' => 'Monthly payments',
+        ]);
+
+        $firstTitle = KnowledgeArticle::factory()->published()->create([
+            'category' => 'payments',
+            'title' => 'Advance payments',
+        ]);
+
+        KnowledgeArticle::factory()->published()->create([
+            'category' => 'claims',
+            'title' => 'A claim guide',
+        ]);
+
+        $url = '/api/v1/knowledge-articles?category=payments';
+
+        $this->getJson($url.'&sort=title')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $firstTitle->id)
+            ->assertJsonPath('data.1.id', $laterTitle->id);
+    }
+
+    public function test_unsupported_sort_returns_a_validation_error(): void
+    {
+        $this->getJson('/api/v1/knowledge-articles?sort=password')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['sort']);
+    }
 }

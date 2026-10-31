@@ -12,6 +12,7 @@ class KnowledgeArticleController extends Controller
     {
         $filters = $request->validate([
             'category' => ['sometimes', 'required', 'string', 'max:100'],
+            'sort' => ['sometimes', 'required', 'string', 'in:newest,title'],
         ]);
 
         $query = KnowledgeArticle::query()
@@ -21,8 +22,13 @@ class KnowledgeArticleController extends Controller
             $query->where('category', $filters['category']);
         }
 
-        $articles = $query->orderByDesc('id')
-            ->paginate(15, ['id', 'title', 'body', 'category'])
+        if (($filters['sort'] ?? 'newest') === 'title') {
+            $query->orderBy('title')->orderBy('id');
+        } else {
+            $query->orderByDesc('id');
+        }
+
+        $articles = $query->paginate(15, ['id', 'title', 'body', 'category'])
             ->appends($filters);
 
         return response()->json($articles);
