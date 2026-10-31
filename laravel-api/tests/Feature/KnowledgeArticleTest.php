@@ -213,4 +213,65 @@ class KnowledgeArticleTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['include']);
     }
+
+    public function test_writer_can_create_a_draft_under_their_own_account(): void
+    {
+        $writer = User::factory()->create();
+        $token = $writer->createToken('editor', ['articles:write']);
+        $fields = [
+            'title' => 'How do I update my address?',
+            'body' => 'Contact your branch to update your member record.',
+            'category' => 'membership',
+        ];
+
+        $response = $this->withToken($token->plainTextToken)
+            ->postJson('/api/v1/knowledge-articles', $fields);
+
+        $response->assertCreated()->assertJsonPath('data.is_published', false);
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            ...$fields,
+            'id' => $response->json('data.id'),
+            'author_id' => $writer->id,
+            'is_published' => false,
+        ]);
+    }
+
+    public function test_guest_cannot_create_an_article(): void
+    {
+        $this->postJson('/api/v1/knowledge-articles', [])
+            ->assertUnauthorized();
+
+        $this->assertDatabaseCount('knowledge_articles', 0);
+    }
+
+    public function test_profile_read_token_cannot_create_an_article(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('profile', ['profile:read']);
+
+        $this->withToken($token->plainTextToken)
+            ->postJson('/api/v1/knowledge-articles', [])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('knowledge_articles', 0);
+    }
+
+    public function test_writer_cannot_skip_required_fields_or_assign_author_and_publication(): void
+    {
+        $writer = User::factory()->create();
+        $token = $writer->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->postJson('/api/v1/knowledge-articles', [
+                'author_id' => User::factory()->create()->id,
+                'is_published' => true,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'title', 'body', 'category', 'author_id', 'is_published',
+            ]);
+
+        $this->assertDatabaseCount('knowledge_articles', 0);
+    }
 }

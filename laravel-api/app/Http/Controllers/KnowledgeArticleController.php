@@ -53,4 +53,26 @@ class KnowledgeArticleController extends Controller
 
         return response()->json(['data' => $data]);
     }
+
+    public function store(Request $request): JsonResponse
+    {
+        $fields = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'body' => ['required', 'string'],
+            'category' => ['required', 'string', 'max:100'],
+            'author_id' => ['prohibited'],
+            'is_published' => ['prohibited'],
+        ]);
+
+        $article = new KnowledgeArticle($fields);
+        $article->author()->associate($request->user());
+        $article->save();
+        $article->refresh();
+
+        return response()->json([
+            'data' => $article->only([
+                'id', 'title', 'body', 'category', 'is_published',
+            ]),
+        ], 201);
+    }
 }

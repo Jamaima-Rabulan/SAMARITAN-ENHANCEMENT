@@ -40,4 +40,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/knowledge-articles/{id}', [KnowledgeArticleController::class, 'show'])
         ->whereNumber('id')
         ->name('knowledge-articles.show');
+
+    Route::post('/knowledge-articles', [KnowledgeArticleController::class, 'store'])
+        ->middleware(['auth:sanctum', 'abilities:articles:write'])
+        ->name('knowledge-articles.store');
 });
