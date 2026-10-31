@@ -49,4 +49,27 @@ class ApiAuthenticationTest extends TestCase
             'name' => $user->name,
             'email' => $user->email, ]);
     }
+
+    public function test_v1_user_endpoint_rejects_missing_token(): void
+    {
+        $this->getJson('/api/v1/user')->assertUnauthorized();
+    }
+
+    public function test_v1_user_endpoint_returns_only_the_token_owners_profile(): void
+    {
+        User::factory()->create();
+        $user = User::factory()->create();
+        $token = $user->createToken('profile-test', ['profile:read']);
+
+        $this->withToken($token->plainTextToken)
+            ->getJson('/api/v1/user')
+            ->assertOk()
+            ->assertExactJson([
+                'data' => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                ],
+            ]);
+    }
 }
