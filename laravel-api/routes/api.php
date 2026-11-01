@@ -6,6 +6,7 @@ use App\Http\Controllers\ApiProfileController;
 use App\Http\Controllers\ApiStatusController;
 use App\Http\Controllers\JwtAuthController;
 use App\Http\Controllers\KnowledgeArticleController;
+use App\Http\Controllers\UserKnowledgeArticleController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +66,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('article')
         ->middleware(['auth:sanctum', 'abilities:articles:publish'])
         ->name('knowledge-articles.publication');
+
+    Route::get('/users/{user}/knowledge-articles', [UserKnowledgeArticleController::class, 'index'])
+        ->whereNumber('user')
+        ->name('users.knowledge-articles.index');
+
+    Route::get('/users/{user}/knowledge-articles/{article}', [UserKnowledgeArticleController::class, 'show'])
+        ->whereNumber('user')
+        ->whereNumber('article')
+        ->name('users.knowledge-articles.show');
 
     Route::prefix('auth/jwt')->name('jwt.')->group(function () {
         Route::post('/login', [JwtAuthController::class, 'login'])
