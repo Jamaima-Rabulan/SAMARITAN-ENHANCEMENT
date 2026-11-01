@@ -28,9 +28,16 @@ class ApiLoginController extends Controller
 
         $expiresAt = now()->addHours(8);
 
+        $abilities = ['profile:read'];
+
+        if ($user->can_manage_articles) {
+            $abilities[] = 'articles:write';
+            $abilities[] = 'articles:publish';
+        }
+
         $token = $user->createToken(
             'api-login',
-            ['profile:read'],
+            $abilities,
             $expiresAt,
         );
 

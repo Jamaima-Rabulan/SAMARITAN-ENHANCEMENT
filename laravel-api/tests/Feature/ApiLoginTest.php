@@ -121,4 +121,29 @@ class ApiLoginTest extends TestCase
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
+
+    public function test_editor_login_receives_article_management_permissions(): void
+    {
+        $editor = User::factory()->create();
+        $editor->can_manage_articles = true;
+        $editor->save();
+
+        $response = $this->postJson('/api/v1/login', [
+            'email' => $editor->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertOk();
+
+        $token = PersonalAccessToken::findToken(
+            $response->json('data.token')
+        );
+
+        $this->assertNotNull($token);
+        $this->assertSame([
+            'profile:read',
+            'articles:write',
+            'articles:publish',
+        ], $token->abilities);
+    }
 }
