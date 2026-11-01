@@ -77,6 +77,28 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('article')
         ->name('users.knowledge-articles.show');
 
+    Route::middleware(['auth:sanctum', 'abilities:articles:write'])
+        ->group(function () {
+            Route::post('/users/{user}/knowledge-articles', [UserKnowledgeArticleController::class, 'store'])
+                ->whereNumber('user')
+                ->name('users.knowledge-articles.store');
+
+            Route::patch('/users/{user}/knowledge-articles/{article}', [UserKnowledgeArticleController::class, 'update'])
+                ->whereNumber('user')
+                ->whereNumber('article')
+                ->name('users.knowledge-articles.update');
+
+            Route::put('/users/{user}/knowledge-articles/{article}', [UserKnowledgeArticleController::class, 'update'])
+                ->whereNumber('user')
+                ->whereNumber('article')
+                ->name('users.knowledge-articles.replace');
+
+            Route::delete('/users/{user}/knowledge-articles/{article}', [UserKnowledgeArticleController::class, 'destroy'])
+                ->whereNumber('user')
+                ->whereNumber('article')
+                ->name('users.knowledge-articles.destroy');
+        });
+
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/users', [UserController::class, 'index'])
             ->name('users.index');

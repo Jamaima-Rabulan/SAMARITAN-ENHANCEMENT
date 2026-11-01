@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class UserKnowledgeArticleController extends Controller
 {
@@ -42,5 +43,36 @@ class UserKnowledgeArticleController extends Controller
             ->findOrFail($article, ['id', 'title', 'body', 'category']);
 
         return response()->json(['data' => $record]);
+    }
+
+    public function store(
+        Request $request,
+        User $user,
+        KnowledgeArticleController $articles
+    ): JsonResponse {
+        abort_unless($request->user()->is($user), 403);
+
+        return $articles->store($request);
+    }
+
+    public function update(
+        Request $request,
+        User $user,
+        int $article,
+        KnowledgeArticleController $articles
+    ): JsonResponse {
+        $record = $user->knowledgeArticles()->findOrFail($article);
+
+        return $articles->update($request, $record);
+    }
+
+    public function destroy(
+        User $user,
+        int $article,
+        KnowledgeArticleController $articles
+    ): Response {
+        $record = $user->knowledgeArticles()->findOrFail($article);
+
+        return $articles->destroy($record);
     }
 }

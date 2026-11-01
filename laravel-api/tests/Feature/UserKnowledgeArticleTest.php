@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\KnowledgeArticle;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class UserKnowledgeArticleTest extends TestCase
@@ -130,5 +132,124 @@ class UserKnowledgeArticleTest extends TestCase
 
         $this->getJson("/api/v1/users/{$author->id}/knowledge-articles/{$draft->id}")
             ->assertNotFound();
+    }
+
+    public function test_author_can_create_a_draft_under_their_own_url(): void
+    {
+        $author = User::factory()->create();
+        Sanctum::actingAs($author, ['articles:write']);
+
+        $response = $this->postJson(
+            "/api/v1/users/{$author->id}/knowledge-articles",
+            [
+                'title' => 'Nested payment guide',
+                'body' => 'Contact your branch for payment instructions.',
+                'category' => 'payments',
+            ],
+        );
+
+        $response->assertCreated()
+            ->assertJsonPath('data.is_published', false);
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $response->json('data.id'),
+            'author_id' => $author->id,
+            'title' => 'Nested payment guide',
+            'is_published' => false,
+        ]);
+    }
+
+    public function test_writer_cannot_create_an_article_under_another_user(): void
+    {
+        $writer = User::factory()->create();
+        $otherUser = User::factory()->create();
+        Sanctum::actingAs($writer, ['articles:write']);
+
+        $this->postJson(
+            "/api/v1/users/{$otherUser->id}/knowledge-articles",
+            [
+                'title' => 'Unauthorized article',
+                'body' => 'This must not be saved.',
+                'category' => 'payments',
+            ],
+        )->assertForbidden();
+
+        $this->assertDatabaseCount('knowledge_articles', 0);
+    }
+
+    #[TestWith(['PATCH'])]
+    #[TestWith(['PUT'])]
+    public function test_author_can_update_an_article_through_the_nested_url(
+        string $method
+    ): void {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+
+        Sanctum::actingAs($author, ['articles:write']);
+
+        $this->json(
+            $method,
+            "/api/v1/users/{$author->id}/knowledge-articles/{$article->id}",
+            [
+                'title' => 'Updated nested guide',
+                'body' => 'Updated instructions.',
+                'category' => 'membership',
+            ],
+        )->assertOk()->assertJsonPath('data.title', 'Updated nested guide');
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'author_id' => $author->id,
+            'title' => 'Updated nested guide',
+            'body' => 'Updated instructions.',
+            'category' => 'membership',
+        ]);
+    }
+
+    public function test_author_can_delete_an_article_through_the_nested_url(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+
+        Sanctum::actingAs($author, ['articles:write']);
+
+        $this->deleteJson(
+            "/api/v1/users/{$author->id}/knowledge-articles/{$article->id}"
+        )->assertNoContent();
+
+        $this->assertDatabaseMissing('knowledge_articles', [
+            'id' => $article->id,
+        ]);
+    }
+
+    #[TestWith(['PATCH'])]
+    #[TestWith(['PUT'])]
+    #[TestWith(['DELETE'])]
+    public function test_nested_mutations_reject_an_article_under_the_wrong_user(
+        string $method
+    ): void {
+        $author = User::factory()->create();
+        $wrongUser = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+
+        Sanctum::actingAs($author, ['articles:write']);
+
+        $this->json(
+            $method,
+            "/api/v1/users/{$wrongUser->id}/knowledge-articles/{$article->id}",
+            [
+                'title' => 'Blocked change',
+                'body' => 'Blocked body.',
+                'category' => 'claims',
+            ],
+        )->assertNotFound();
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'author_id' => $author->id,
+            'title' => $article->title,
+            'body' => $article->body,
+            'category' => $article->category,
+        ]);
     }
 }
