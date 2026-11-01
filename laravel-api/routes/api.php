@@ -59,4 +59,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('article')
         ->middleware(['auth:sanctum', 'abilities:articles:write'])
         ->name('knowledge-articles.destroy');
+
+    Route::patch('/knowledge-articles/{article}/publication', [KnowledgeArticleController::class, 'publish'])
+        ->whereNumber('article')
+        ->middleware(['auth:sanctum', 'abilities:articles:publish'])
+        ->name('knowledge-articles.publication');
 });

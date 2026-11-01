@@ -109,4 +109,21 @@ class KnowledgeArticleController extends Controller
 
         return response()->noContent();
     }
+
+    public function publish(Request $request, KnowledgeArticle $article): JsonResponse
+    {
+        Gate::authorize('update', $article);
+
+        $fields = $request->validate([
+            'is_published' => ['required', 'boolean'],
+        ]);
+
+        $article->update($fields);
+
+        return response()->json([
+            'data' => $article->only([
+                'id', 'title', 'body', 'category', 'is_published',
+            ]),
+        ]);
+    }
 }

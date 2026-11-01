@@ -419,4 +419,78 @@ class KnowledgeArticleTest extends TestCase
 
         $this->assertDatabaseHas('knowledge_articles', ['id' => $article->id]);
     }
+
+    public function test_author_with_publish_permission_can_publish_a_draft(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('publisher', ['articles:publish']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}/publication", [
+                'is_published' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.is_published', true);
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'is_published' => true,
+        ]);
+    }
+
+    public function test_author_with_publish_permission_can_unpublish_an_article(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->published()->create();
+        $token = $author->createToken('publisher', ['articles:publish']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}/publication", [
+                'is_published' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.is_published', false);
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'is_published' => false,
+        ]);
+    }
+
+    public function test_publish_permission_does_not_allow_publishing_another_authors_article(): void
+    {
+        $article = KnowledgeArticle::factory()->create();
+        $otherWriter = User::factory()->create();
+        $token = $otherWriter->createToken('publisher', ['articles:publish']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}/publication", [
+                'is_published' => true,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'is_published' => false,
+        ]);
+    }
+
+    public function test_write_permission_alone_cannot_publish_an_article(): void
+    {
+        $author = User::factory()->create();
+        $article = KnowledgeArticle::factory()->for($author, 'author')->create();
+        $token = $author->createToken('editor', ['articles:write']);
+
+        $this->withToken($token->plainTextToken)
+            ->patchJson("/api/v1/knowledge-articles/{$article->id}/publication", [
+                'is_published' => true,
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('knowledge_articles', [
+            'id' => $article->id,
+            'is_published' => false,
+        ]);
+    }
 }
