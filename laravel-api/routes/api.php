@@ -4,6 +4,7 @@ use App\Http\Controllers\ApiLoginController;
 use App\Http\Controllers\ApiLogoutController;
 use App\Http\Controllers\ApiProfileController;
 use App\Http\Controllers\ApiStatusController;
+use App\Http\Controllers\JwtAuthController;
 use App\Http\Controllers\KnowledgeArticleController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
@@ -64,4 +65,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('article')
         ->middleware(['auth:sanctum', 'abilities:articles:publish'])
         ->name('knowledge-articles.publication');
+
+    Route::prefix('auth/jwt')->name('jwt.')->group(function () {
+        Route::post('/login', [JwtAuthController::class, 'login'])
+            ->middleware('throttle:5,1')
+            ->name('login');
+
+        Route::middleware('auth:api')->group(function () {
+            Route::get('/user', [JwtAuthController::class, 'profile'])
+                ->name('user');
+
+            Route::post('/logout', [JwtAuthController::class, 'logout'])
+                ->name('logout');
+        });
+    });
 });
