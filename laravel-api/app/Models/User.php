@@ -31,6 +31,7 @@ class User extends Authenticatable implements JWTSubject
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'can_manage_articles' => 'boolean',
+            'is_manager' => 'boolean',
         ];
     }
 

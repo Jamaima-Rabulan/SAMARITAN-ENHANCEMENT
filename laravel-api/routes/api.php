@@ -6,6 +6,7 @@ use App\Http\Controllers\ApiProfileController;
 use App\Http\Controllers\ApiStatusController;
 use App\Http\Controllers\JwtAuthController;
 use App\Http\Controllers\KnowledgeArticleController;
+use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserKnowledgeArticleController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
@@ -75,6 +76,30 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         ->whereNumber('user')
         ->whereNumber('article')
         ->name('users.knowledge-articles.show');
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/users', [UserController::class, 'index'])
+            ->name('users.index');
+
+        Route::post('/users', [UserController::class, 'store'])
+            ->name('users.store');
+
+        Route::get('/users/{user}', [UserController::class, 'show'])
+            ->whereNumber('user')
+            ->name('users.show');
+
+        Route::patch('/users/{user}', [UserController::class, 'update'])
+            ->whereNumber('user')
+            ->name('users.update');
+
+        Route::put('/users/{user}', [UserController::class, 'replace'])
+            ->whereNumber('user')
+            ->name('users.replace');
+
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])
+            ->whereNumber('user')
+            ->name('users.destroy');
+    });
 
     Route::prefix('auth/jwt')->name('jwt.')->group(function () {
         Route::post('/login', [JwtAuthController::class, 'login'])

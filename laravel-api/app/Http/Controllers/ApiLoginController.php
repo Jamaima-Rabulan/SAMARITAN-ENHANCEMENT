@@ -35,6 +35,16 @@ class ApiLoginController extends Controller
             $abilities[] = 'articles:publish';
         }
 
+        if ($user->is_manager) {
+            $abilities = array_merge($abilities, [
+                'user:read',
+                'user:create',
+                'user:update',
+                'user:replace',
+                'user:delete',
+            ]);
+        }
+
         $token = $user->createToken(
             'api-login',
             $abilities,
