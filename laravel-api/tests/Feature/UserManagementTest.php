@@ -132,7 +132,7 @@ class UserManagementTest extends TestCase
 
         $this->putJson("/api/v1/users/{$target->id}", [
             'name' => 'Incomplete replacement',
-        ])->assertUnprocessable()->assertJsonValidationErrors([
+        ])->assertUnprocessable()->assertApiValidationErrors([
             'email',
             'password',
             'is_manager',
@@ -154,7 +154,7 @@ class UserManagementTest extends TestCase
 
         $this->patchJson("/api/v1/users/{$target->id}", [
             'email' => $existing->email,
-        ])->assertUnprocessable()->assertJsonValidationErrors(['email']);
+        ])->assertUnprocessable()->assertApiValidationErrors(['email']);
 
         $this->assertDatabaseHas('users', [
             'id' => $target->id,

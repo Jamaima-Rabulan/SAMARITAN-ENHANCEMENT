@@ -88,7 +88,7 @@ class ApiLoginTest extends TestCase
     {
         $this->postJson('/api/v1/login', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email', 'password']);
+            ->assertApiValidationErrors(['email', 'password']);
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
@@ -98,7 +98,7 @@ class ApiLoginTest extends TestCase
         $this->postJson('/api/v1/login', [
             'email' => 'not-an-email',
             'password' => 'password',
-        ])->assertUnprocessable()->assertJsonValidationErrors(['email']);
+        ])->assertUnprocessable()->assertApiValidationErrors(['email']);
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }

@@ -103,7 +103,7 @@ class KnowledgeArticleTest extends TestCase
     {
         $this->getJson('/api/v1/knowledge-articles?category[]=payments')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['category']);
+            ->assertApiValidationErrors(['category']);
     }
 
     public function test_title_sort_works_with_the_category_filter(): void
@@ -136,7 +136,7 @@ class KnowledgeArticleTest extends TestCase
     {
         $this->getJson('/api/v1/knowledge-articles?sort=password')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['sort']);
+            ->assertApiValidationErrors(['sort']);
     }
 
     public function test_guest_can_read_a_published_article(): void
@@ -211,7 +211,7 @@ class KnowledgeArticleTest extends TestCase
 
         $this->getJson("/api/v1/knowledge-articles/{$article->id}?include=tokens")
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['include']);
+            ->assertApiValidationErrors(['include']);
     }
 
     public function test_writer_can_create_a_draft_under_their_own_account(): void
@@ -268,7 +268,7 @@ class KnowledgeArticleTest extends TestCase
                 'is_published' => true,
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors([
+            ->assertApiValidationErrors([
                 'title', 'body', 'category', 'author_id', 'is_published',
             ]);
 
@@ -369,7 +369,7 @@ class KnowledgeArticleTest extends TestCase
                 'title' => 'Incomplete replacement',
             ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['body', 'category']);
+            ->assertApiValidationErrors(['body', 'category']);
 
         $this->assertDatabaseHas('knowledge_articles', [
             'id' => $article->id,

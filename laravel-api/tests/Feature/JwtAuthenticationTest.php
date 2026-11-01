@@ -72,7 +72,7 @@ class JwtAuthenticationTest extends TestCase
     {
         $this->postJson('/api/v1/auth/jwt/login', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email', 'password']);
+            ->assertApiValidationErrors(['email', 'password']);
     }
 
     public function test_profile_requires_authentication(): void

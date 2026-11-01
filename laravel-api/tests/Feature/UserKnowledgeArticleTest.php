@@ -89,7 +89,7 @@ class UserKnowledgeArticleTest extends TestCase
 
         $this->getJson($url.'?category[]=payments&sort=unsupported')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['category', 'sort']);
+            ->assertApiValidationErrors(['category', 'sort']);
     }
 
     public function test_published_article_can_be_read_under_its_author(): void
