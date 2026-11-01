@@ -82,4 +82,19 @@ class ApiAuthenticationTest extends TestCase
             ->getJson('/api/v1/user')
             ->assertForbidden();
     }
+
+    public function test_expired_token_cannot_access_the_versioned_profile(): void
+    {
+        $user = User::factory()->create();
+
+        $token = $user->createToken(
+            'expired-profile',
+            ['profile:read'],
+            now()->subMinute(),
+        );
+
+        $this->withToken($token->plainTextToken)
+            ->getJson('/api/v1/user')
+            ->assertUnauthorized();
+    }
 }

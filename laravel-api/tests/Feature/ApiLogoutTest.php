@@ -74,4 +74,25 @@ class ApiLogoutTest extends TestCase
             ->getJson('/api/user')
             ->assertUnauthorized();
     }
+
+    public function test_expired_token_cannot_authorize_logout(): void
+    {
+        $user = User::factory()->create();
+
+        $expiredToken = $user->createToken(
+            'expired-device',
+            ['profile:read'],
+            now()->subMinute(),
+        );
+
+        $activeToken = $user->createToken('active-device', ['profile:read']);
+
+        $this->withToken($expiredToken->plainTextToken)
+            ->postJson('/api/v1/logout')
+            ->assertUnauthorized();
+
+        $this->assertDatabaseHas('personal_access_tokens', [
+            'id' => $activeToken->accessToken->id,
+        ]);
+    }
 }
