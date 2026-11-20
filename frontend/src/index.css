@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { background-image: radial-gradient(rgba(14,27,44,.035) 1px, transparent 1px); background-size: 18px 18px; }
+::selection { background: #B08D57; color: #fff; }
+.card { @apply bg-white/90 border border-ivory-3 rounded-2xl shadow-[0_1px_0_rgba(14,27,44,.04)]; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-[background-color,transform,box-shadow] duration-200 active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+.btn-ink { @apply btn bg-ink text-ivory hover:bg-ink-2 shadow-sm; }
+.btn-sage { @apply btn bg-sage text-white hover:bg-sage-2; }
+.btn-ghost { @apply btn border border-ivory-3 bg-white hover:bg-ivory-2 text-ink; }
+.btn-rust { @apply btn bg-rust text-white hover:opacity-90; }
+.input { @apply w-full rounded-xl border border-ivory-3 bg-white px-4 py-3 text-sm outline-none transition-[border-color,box-shadow] focus:border-brass focus:ring-4 focus:ring-brass/15; }
+.label { @apply text-[11px] uppercase tracking-[.18em] text-ink-3 font-medium; }
+.prose-chat p { @apply mb-2 last:mb-0; }
+.prose-chat ul, .prose-chat ol { @apply pl-5 mb-2 space-y-1; }
+.prose-chat ul { @apply list-disc; } .prose-chat ol { @apply list-decimal; }
+.prose-chat strong { @apply font-semibold; }
+.prose-chat table { @apply text-xs my-2 border-collapse; }
+.prose-chat th, .prose-chat td { @apply border border-ivory-3 px-2 py-1 text-left; }
+@media print {
+  body { background: #fff; }
+  .cert-sheet { margin: 0; break-inside: avoid; }
+  [data-sonner-toaster] { display: none; }
+}
+
+/* Keyboard and reduced-motion support across all workflows. */
+:where(button, a, input, select, textarea):focus-visible { outline: 3px solid #315A78; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

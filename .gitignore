@@ -1,0 +1,53 @@
+﻿# Environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+auth.json
+
+# Dependencies
+**/node_modules/
+**/vendor/
+**/.venv/
+**/venv/
+**/__pycache__/
+*.pyc
+
+# Generated files and caches
+**/dist/
+**/build/
+**/.cache/
+**/.phpunit.cache/
+**/.phpunit.result.cache
+**/coverage/
+**/storage/logs/
+**/storage/framework/cache/
+**/storage/framework/sessions/
+**/storage/framework/views/
+**/bootstrap/cache/*.php
+
+# Laravel generated files
+**/public/storage
+**/public/hot
+**/public/build/
+**/storage/*.key
+
+# Backups and archives
+*.bak
+*.backup
+*.zip
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+/ai_service/main.py.before_groq.py

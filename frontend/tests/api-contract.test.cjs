@@ -1,0 +1,14 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../src/lib/api.js'), 'utf8');
+const fn = source.slice(source.indexOf('export function normalizePayload'), source.indexOf('// Existing lists')).replace('export ', '');
+const ctx = {}; vm.createContext(ctx); vm.runInContext(fn + ';this.normalize=normalizePayload;', ctx);
+const normalize = (value) => JSON.parse(JSON.stringify(ctx.normalize(value)));
+assert.deepEqual(normalize({data: [{type:'member',id:1,attributes:{full_name:'Maria'}}]}), [{id:1,full_name:'Maria'}]);
+assert.deepEqual(normalize({token:'jwt',user:{type:'user',id:2,attributes:{role:'admin'}}}), {token:'jwt',user:{id:2,role:'admin'}});
+assert.deepEqual(normalize({data:{type:'knowledgeArticle',id:3,attributes:{title:'FAQ'},includes:{type:'user',id:2,attributes:{role:'admin'}}}}), {id:3,title:'FAQ',includes:{id:2,role:'admin'}});
+assert.deepEqual(normalize({data:[1],links:{next:null},meta:{current_page:1}}), [1]);
+assert.deepEqual(normalize({member:{id:1},schedule:[{month:1}]}), {member:{id:1},schedule:[{month:1}]});
+assert.deepEqual(normalize({data:null,message:'Deleted',status:200}), {data:null,message:'Deleted',status:200});
+console.log('PASS: 6 API response normalization cases');

@@ -1,0 +1,7 @@
+const o=n=>String(n??"").replace(/[&<>"]/g,r=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[r]);function m(n,r,d,l=""){const i=r.filter(e=>e.print!==!1&&e.label),p=i.map(e=>`<th>${o(e.label)}</th>`).join(""),c=d.map((e,h)=>`<tr><td>${h+1}</td>${i.map(a=>`<td>${o(a.text?a.text(e):e[a.key])}</td>`).join("")}</tr>`).join(""),s=`<!doctype html><html><head><title>${o(n)}</title><style>
+    body{font-family:Georgia,serif;color:#0E1B2C;margin:28px} h1{font-size:20px;margin:0} p{margin:4px 0;font-size:11px;color:#33445C}
+    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:10.5px} th,td{border:1px solid #CFC6B4;padding:5px 6px;text-align:left;vertical-align:top}
+    th{background:#F3EEE4;text-transform:uppercase;letter-spacing:.06em;font-size:9px} tr:nth-child(even) td{background:#FBF9F4}
+    </style></head><body><h1>Samaritan Funeral Services — ${o(n)}</h1><p>${o(l)}</p>
+    <p>Printed ${o(new Date().toLocaleString("en-PH"))} · ${d.length} record(s)</p>
+    <table><thead><tr><th>#</th>${p}</tr></thead><tbody>${c||`<tr><td colspan="${i.length+1}">No records.</td></tr>`}</tbody></table></body></html>`,t=document.createElement("iframe");t.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0",t.setAttribute("data-testid","print-frame"),document.body.appendChild(t),t.contentDocument.open(),t.contentDocument.write(s),t.contentDocument.close(),setTimeout(()=>{t.contentWindow.focus(),t.contentWindow.print(),setTimeout(()=>t.remove(),6e4)},250)}export{m as p};

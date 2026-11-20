@@ -1,0 +1,64 @@
+import { it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { beneficiaryShares } from '../../src/lib/beneficiaryShares';
+vi.mock('../../src/lib/api', () => ({peso: value => `PHP ${value}`, api: vi.fn(path => Promise.resolve(path === '/public/plans' ? [{id:1,name:'Plan',monthly_amount:100,duration_months:60,is_customizable:1}] : path === '/public/branches' ? [{id:1,name:'Main'}] : {preview_id:'TEST'}))}));
+vi.mock('../../src/components/SignaturePad',()=>({default:()=>null}));
+import EnrollmentWizard from '../../src/components/EnrollmentWizard';
+it('handles named beneficiaries, under/over allocation and decimal splits',()=>{
+ const f={'b1.full_name':'One','b1.share_percentage':'100','b2.full_name':'Two','b2.share_percentage':'50'};
+ expect(beneficiaryShares(f).total).toBe(150); expect(beneficiaryShares(f).error).toBeTruthy();
+ expect(beneficiaryShares({...f,'b1.share_percentage':'50'}).error).toBe('');
+ expect(beneficiaryShares({...f,'b1.share_percentage':'33.33','b2.share_percentage':'66.67'}).error).toBe('');
+ expect(beneficiaryShares({...f,'b1.share_percentage':'40'}).error).toBeTruthy();
+ expect(beneficiaryShares({...f,'b2.full_name':''}).error).toBe('');
+ expect(beneficiaryShares({...f,'b1.share_percentage':''}).error).toBeTruthy();
+});
+it('blocks Next at 150% and proceeds only after the split is corrected',async()=>{
+ render(<EnrollmentWizard mode="public" onDone={()=>{}}/>);
+ fireEvent.click(await screen.findByTestId('enroll-plan-1'));
+ expect(screen.queryByTestId('enroll-custom-monthly-amount')).toBeNull();
+ fireEvent.change(screen.getByTestId('enroll-branch-id'),{target:{value:'1'}});
+ expect(screen.getByTestId('enroll-plan-summary').textContent).toContain('PHP 6000');
+ expect(screen.getByTestId('enroll-plan-summary').textContent).toContain('Main');
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ fireEvent.change(screen.getByTestId('enroll-first-name'),{target:{value:'Test'}});
+ fireEvent.change(screen.getByTestId('enroll-last-name'),{target:{value:'Person'}});
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ expect(screen.getByTestId('enroll-date-of-birth')).toBeTruthy();
+ expect(screen.getByTestId('enroll-error-date-of-birth')).toBeTruthy();
+ for(const [id,value] of [['date-of-birth','2000-01-01'],['age','26'],['gender','male'],['civil-status','single'],['religion','None'],['educational-attainment','College'],['occupation','Farmer']]) fireEvent.change(screen.getByTestId('enroll-'+id),{target:{value}});
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ fireEvent.change(screen.getByTestId('enroll-contact-info'),{target:{value:'test@example.com'}});
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ expect(screen.getByTestId('enroll-address-barangay')).toBeTruthy();
+ expect(screen.getByTestId('enroll-error-address-barangay')).toBeTruthy();
+ for(const [id,value] of [['street','Purok 1'],['barangay','Poblacion'],['city','Gloria'],['province','Oriental Mindoro'],['zip-code','5200']]) fireEvent.change(screen.getByTestId('enroll-address-'+id),{target:{value}});
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ fireEvent.change(screen.getByTestId('enroll-b1-full-name'),{target:{value:'One'}});
+ fireEvent.change(screen.getByTestId('enroll-b2-full-name'),{target:{value:'Two'}});
+ for(const n of [1,2]) { fireEvent.change(screen.getByTestId(`enroll-b${n}-relationship`),{target:{value:'Sister'}}); fireEvent.change(screen.getByTestId(`enroll-b${n}-contact-phone`),{target:{value:'09123456789'}}); }
+ fireEvent.change(screen.getByTestId('enroll-b2-share-percentage'),{target:{value:'50'}});
+ expect(screen.getByRole('status').textContent).toContain('150%');
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ expect(screen.getByTestId('enroll-b1-share-percentage')).toBeTruthy();
+ fireEvent.change(screen.getByTestId('enroll-b1-share-percentage'),{target:{value:'50'}});
+ fireEvent.click(screen.getByRole('button',{name:/Next/}));
+ expect(screen.getByTestId('enroll-password')).toBeTruthy();
+});
+
+it('locks new dates to today and enables only staff legacy dates', async()=>{
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const {unmount}=render(<EnrollmentWizard mode="public" onDone={()=>{}}/>);
+ await screen.findByTestId('enroll-plan-1');
+ expect(screen.getByTestId('enroll-start-date').readOnly).toBe(true);
+ expect(screen.getByTestId('enroll-start-date').value).toBe(today);
+ expect(screen.queryByTestId('enroll-legacy-toggle')).toBeNull();unmount();
+ render(<EnrollmentWizard mode="agent" branchId={1} onDone={()=>{}}/>);
+ await screen.findByTestId('enroll-plan-1');
+ fireEvent.click(screen.getByTestId('enroll-legacy-toggle'));
+ const date=screen.getByTestId('enroll-start-date');expect(date.readOnly).toBe(false);expect(date.max).toBe(today);
+ fireEvent.change(date,{target:{value:'2020-01-01'}});
+ expect(date.value).toBe('2020-01-01');
+ fireEvent.click(screen.getByTestId('enroll-legacy-toggle'));
+ expect(date.readOnly).toBe(true);expect(date.value).toBe(today);
+});
