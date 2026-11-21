@@ -20,9 +20,33 @@ const parseErrors = (data = {}) => {
 const toError = (e, path) => {
   const status = e.response?.status;
   const { message, fields } = parseErrors(e.response?.data);
-  if (status === 401 && getToken() && path !== '/auth/login' && !path.startsWith('/public/chat/')) { setToken(null); window.location.href = '/login'; }
-  const err = new Error(message || (status ? `Request failed (${status})` : 'Network error — please check your connection.'));
+
+  const requestAuthorization = e.config?.headers?.Authorization;
+  const requestToken = typeof requestAuthorization === 'string'
+    ? requestAuthorization.replace(/^Bearer\s+/i, '')
+    : null;
+
+  if (
+    status === 401 &&
+    requestToken &&
+    requestToken === getToken() &&
+    path !== '/auth/login' &&
+    !path.startsWith('/public/chat/')
+  ) {
+    setToken(null);
+    window.location.href = '/login';
+  }
+
+  const err = new Error(
+    message ||
+      (status
+        ? `Request failed (${status})`
+        : 'Network error — please check your connection.')
+  );
+
+  err.status = status;
   err.fields = fields;
+
   return err;
 };
 
