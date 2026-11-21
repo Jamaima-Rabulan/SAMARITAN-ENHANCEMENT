@@ -567,4 +567,113 @@ DB::table('members')->where('id', $m)->update([
         $other = $this->user('notice-other@test.com');
         $this->getJson('/api/v1/notifications', $this->token($other))->assertOk()->assertJsonMissing(['type' => 'payment_pending']);
     }
+    public function test_session_expires_after_ten_minutes_of_inactivity(): void
+    {
+        $user = $this->user('idle-timeout@example.test');
+
+        $login = $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'TestPassword123!',
+        ])->assertOk()->json();
+
+        $token = $login['token'];
+        $headers = ['Authorization' => 'Bearer '.$token];
+
+        // The session is valid immediately after login.
+        $this->getJson('/api/v1/auth/me', $headers)->assertOk();
+
+        // At 9 minutes and 59 seconds, the session is still valid.
+        $this->travel(9)->minutes();
+        $this->travel(59)->seconds();
+
+        $this->getJson('/api/v1/auth/me', $headers)->assertOk();
+
+        // At exactly 10 minutes, inactivity must expire the session.
+        $this->travel(1)->seconds();
+
+        $this->getJson('/api/v1/auth/me', $headers)
+            ->assertUnauthorized();
+
+        // The expired session record must be removed.
+        $this->assertDatabaseMissing('sessions', [
+            'token_hash' => hash('sha256', $token),
+        ]);
+
+        // The revoked token must not work again.
+        $this->getJson('/api/v1/auth/me', $headers)
+            ->assertUnauthorized();
+    }
+    public function test_heartbeat_renews_active_session(): void
+{
+    $user = $this->user('heartbeat-test@example.test');
+
+    $login = $this->postJson('/api/v1/auth/login', [
+        'email' => $user->email,
+        'password' => 'TestPassword123!',
+    ])->assertOk()->json();
+
+    $token = $login['token'];
+    $headers = ['Authorization' => 'Bearer '.$token];
+
+    // Heartbeat after 8 minutes.
+    $this->travel(8)->minutes();
+
+    $this->postJson('/api/v1/auth/heartbeat', [], $headers)
+        ->assertOk()
+        ->assertJson(['ok' => true]);
+
+    // 11 minutes since login, but only 3 since heartbeat.
+    $this->travel(3)->minutes();
+
+    $this->getJson('/api/v1/auth/me', $headers)->assertOk();
+
+    // Exactly 10 minutes after heartbeat: expired.
+    $this->travel(7)->minutes();
+
+    $this->getJson('/api/v1/auth/me', $headers)
+        ->assertUnauthorized();
+}
+public function test_jwt_session_expires_after_ten_minutes_of_inactivity(): void
+{
+    $user = $this->user('jwt-idle@example.test');
+
+    $login = $this->postJson(
+        '/api/v1/auth/login',
+        [
+            'email' => $user->email,
+            'password' => 'TestPassword123!',
+        ],
+        ['X-Auth-Driver' => 'jwt']
+    )->assertOk()->json();
+
+    $token = $login['token'];
+    $headers = ['Authorization' => 'Bearer '.$token];
+
+    // Confirm that this is a JWT.
+    $this->assertCount(3, explode('.', $token));
+
+    // Session is initially valid.
+    $this->getJson('/api/v1/auth/me', $headers)->assertOk();
+
+    // Still valid at 9 minutes and 59 seconds.
+    $this->travel(9)->minutes();
+    $this->travel(59)->seconds();
+
+    $this->getJson('/api/v1/auth/me', $headers)->assertOk();
+
+    // Expired at exactly 10 minutes.
+    $this->travel(1)->seconds();
+
+    $this->getJson('/api/v1/auth/me', $headers)
+        ->assertUnauthorized();
+
+    // Expired session must be deleted.
+    $this->assertDatabaseMissing('sessions', [
+        'token_hash' => hash('sha256', $token),
+    ]);
+
+    // JWT must remain unusable after expiration.
+    $this->getJson('/api/v1/auth/me', $headers)
+        ->assertUnauthorized();
+}
 }
