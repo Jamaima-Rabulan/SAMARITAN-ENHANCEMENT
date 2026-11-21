@@ -94,7 +94,14 @@ Route::middleware(['auth:sanctum,api', RequireActiveAccount::class])->group(func
     Route::post('/beneficiaries', [PlanTransferController::class, 'beneficiary']);
     Route::post('/transfers', [PlanTransferController::class, 'store']);
     Route::patch('/transfers/{id}', [PlanTransferController::class, 'decide'])->whereNumber('id');
-    Route::post('/auth/heartbeat', fn (Request $r) => ['ok' => true]);
+    Route::post('/auth/heartbeat', function (Request $request) {
+        \App\Services\AuthSessions::touch(
+            $request->user(),
+            $request->bearerToken()
+        );
+
+        return ['ok' => true];
+    });
     Route::get('/auth/sessions', fn (Request $r) => DB::table('sessions')->where('user_id', $r->user()->id)->where('expires_at', '>', now())->get(['id', 'ip_address', 'user_agent', 'last_active_at', 'expires_at']));
     Route::get('/members/{id}/certificate/pdf', [CertificateController::class, 'pdf'])->whereNumber('id');
 
