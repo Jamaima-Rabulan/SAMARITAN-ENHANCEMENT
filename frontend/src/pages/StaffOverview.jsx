@@ -16,7 +16,7 @@ export default function StaffOverview() {
     api('/dashboard/stats').then(setS).catch(() => {});
   }, []);
   const cards = d ? [[Users, 'Active members', `${d.active_members} / ${d.total_members}`, 'stat-active-members'], [Wallet, 'Collected this month', peso(d.collected_this_month), 'stat-collected'], [ClipboardCheck, 'AI drafts waiting', d.drafts_waiting, 'stat-drafts-waiting'], [MessagesSquare, 'Chats today', d.chats_today, 'stat-chats-today']] : [];
-  return <div className="max-w-5xl" data-testid="staff-overview">
+  return <div className="w-full" data-testid="staff-overview">
       <p className="label">{user.role}{t("overview")}</p>
       <h1 className="font-display text-4xl sm:text-5xl mt-2">{t("Good day,")}{user.first_name}.</h1>
       {s && <div className="mt-8 space-y-4"><StatCards cards={s.cards} /><Charts charts={s.charts} /></div>}
@@ -28,8 +28,8 @@ export default function StaffOverview() {
             <div className="font-mono text-2xl mt-3">{v}</div>
           </div>)}
       </div>
-      <div className="grid md:grid-cols-2 gap-4 mt-6">
-        <Link to="/assistant" className="rounded-2xl p-6 bg-ink text-ivory hover:bg-ink-2 transition-colors shadow-sm" data-testid="open-agent-console-link">
+      <div className={`grid gap-4 mt-6 ${['admin', 'superadmin'].includes(user.role) ? 'md:grid-cols-2' : 'grid-cols-1'}`}>
+        <Link to="/assistant" className="block rounded-2xl p-6 bg-ink text-ivory hover:bg-ink-2 transition-colors shadow-sm" data-testid="open-agent-console-link">
           <p className="label !text-brass">{t("AI Agent Console")}</p>
           <p className="font-display text-2xl mt-2 text-ivory">{t("\u201CList members 3+ months overdue and draft reminders.\u201D")}</p>
           <p className="text-sm text-ivory/80 mt-2">{['admin', 'superadmin'].includes(user.role) ? 'The agent prepares drafts; approval happens on one screen.' : 'The agent prepares drafts for your branch; admin approves them before anything changes.'}</p>
