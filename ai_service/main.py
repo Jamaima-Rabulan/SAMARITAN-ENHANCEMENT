@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 import uuid
@@ -14,6 +15,7 @@ BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.openai.com/v1").rstrip("/
 MODEL = os.environ["LLM_MODEL"]
 SECRET = os.environ["AI_INTERNAL_SECRET"]
 MAX_TOOL_ROUNDS = 6
+MAX_RATE_RETRIES = 3
 
 app = FastAPI()
 
@@ -43,14 +45,42 @@ async def run_tool(req: ChatRequest, name: str, args: dict) -> dict:
 
 
 async def stream_completion(client: httpx.AsyncClient, messages: list[dict], tools: list[dict]):
+    for attempt in range(MAX_RATE_RETRIES + 1):
+        try:
+            async for event in stream_completion_once(client, messages, tools):
+                yield event
+            return
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 429 or attempt >= MAX_RATE_RETRIES:
+                raise
+
+            try:
+                delay = float(exc.response.headers.get("retry-after", "10"))
+            except ValueError:
+                delay = 10
+
+            delay = max(2, min(delay + 1, 30))
+            print(f"[AI RETRY] Rate limited. Waiting {delay}s.", flush=True)
+            await asyncio.sleep(delay)
+
+
+async def stream_completion_once(client: httpx.AsyncClient, messages: list[dict], tools: list[dict]):
     """Yield ('text', str) / ('tool_start', name) while streaming, then ('done', text, tool_calls)."""
-    body = {"model": MODEL, "messages": messages, "stream": True}
+    body = {
+        "model": MODEL,
+        "messages": messages,
+        "stream": True,
+        "max_completion_tokens": 1024
+    }
     if tools:
         body.update(tools=tools, tool_choice="auto")
     headers = {"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"}
     text = ""
     calls: dict[int, dict] = {}
+    completed = False
     async with client.stream("POST", f"{BASE_URL}/chat/completions", json=body, headers=headers) as r:
+        if r.status_code == 429:
+            r.raise_for_status()
         if r.status_code >= 400:
             detail = (await r.aread()).decode("utf-8", "replace")[:300]
             raise RuntimeError(f"model API error {r.status_code}: {detail}")
@@ -59,11 +89,15 @@ async def stream_completion(client: httpx.AsyncClient, messages: list[dict], too
                 continue
             data = line[5:].strip()
             if data == "[DONE]":
+                completed = True
                 break
             try:
                 choice = json.loads(data)["choices"][0]
             except (ValueError, KeyError, IndexError):
                 continue
+            if choice.get("finish_reason") in ("length", "content_filter"):
+                raise RuntimeError("Model response incomplete.")
+
             delta = choice.get("delta") or {}
             if delta.get("content"):
                 text += delta["content"]
@@ -77,9 +111,41 @@ async def stream_completion(client: httpx.AsyncClient, messages: list[dict], too
                     call["name"] = fn["name"]
                     yield "tool_start", call["name"]
                 call["arguments"] += fn.get("arguments") or ""
+    if not completed:
+        raise RuntimeError("Model stream interrupted.")
+
     yield "done", text, [calls[i] for i in sorted(calls)]
 
 async def stream_chat(req: ChatRequest):
+    iterator = stream_chat_impl(req)
+    deadline = asyncio.get_running_loop().time() + 150
+
+    try:
+        while True:
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                raise asyncio.TimeoutError()
+
+            try:
+                event = await asyncio.wait_for(
+                    iterator.__anext__(), timeout=remaining
+                )
+            except StopAsyncIteration:
+                return
+
+            yield event
+
+    except asyncio.TimeoutError:
+        print("[AI TIMEOUT] Processing deadline reached.", flush=True)
+        yield sse({
+            "type": "error",
+            "message": "AI processing timed out."
+        })
+    finally:
+        await iterator.aclose()
+
+
+async def stream_chat_impl(req: ChatRequest):
     messages = [{"role": "system", "content": req.system_message}] + [
         {"role": m["role"], "content": m["content"]}
         for m in req.history
@@ -139,7 +205,10 @@ async def stream_chat(req: ChatRequest):
                     try:
                         args = json.loads(c["arguments"] or "{}")
                     except ValueError:
-                        args = {}
+                        raise RuntimeError("Invalid AI tool arguments.")
+
+                    if not isinstance(args, dict):
+                        raise RuntimeError("Invalid AI tool argument format.")
 
                     result = await run_tool(req, c["name"], args)
 
